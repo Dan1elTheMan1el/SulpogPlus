@@ -46,10 +46,12 @@ provisioning reboots.
 | `catch_engine` | done | event → button-press schedule; all-but-new; single pending press |
 | `events` | done | one sink: link lifecycle + catch events → stats (+ display later) |
 | `stats` | done | session + lifetime counters, lifetime NVS-backed |
-| `display` / `display_model` | pending | ST7789 (esp_lcd) + pure render/wake model |
-| `input` | pending | two buttons, short/hold |
-| `power` / `battery` | pending | deep-sleep policy, ADC + USB detect |
-| `ota` | pending | app-driven OTA, button-armed, esp_ota rollback |
+| `display` | done | ST7789 (esp_lcd), framebuffer + 8x8 font, three pages |
+| `display_model` | done (host-tested) | pure wake/page/effect state machine |
+| `input` | done | two buttons, short/hold → UI actions |
+| `power` | done | deep-sleep policy (battery + idle), ext0 wake on right button |
+| `battery` / `battery_curve` | done (curve host-tested) | ADC read + USB heuristic; pure LiPo curve |
+| `ota` | stub (M5) | button-armed latch now; esp_ota flow in milestone 5 |
 
 Pure modules (`led_decode`, `catch_engine`, `display_model`, `stats`, OTA framing) are written
 to compile and unit-test on a host PC, with hardware glue kept thin.
@@ -78,6 +80,10 @@ produces this from the keys dumped off your own Plus (`read_flash_data.py` forma
    (same-boot); a cross-boot NVS session cache can come later. LED writes feed the catch engine.
 3. **done (host-tested; needs hardware to verify live presses)** — LED decode + catch engine
    (all-but-new), button-press notify to the game, session/lifetime stats, event sink.
-4. Display (button-only wake, pages, skipped-new flash) + input + power/sleep + battery.
+4. **done (host-tested logic; needs the board to verify panel/pins)** — display (button-only
+   wake, status/lifetime/menu pages, skipped-new flash), input (short/hold), power (deep sleep
+   on battery after idle, ext0 wake on the right button), battery (ADC + curve). ST7789
+   offsets/mirror and the USB-detect threshold in `board_pins.h`/`battery.c` may need a tweak
+   on hardware.
 5. OTA (button-armed) + settings/stats characteristics.
 6. Companion app (provisioning, settings, stats, OTA).

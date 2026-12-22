@@ -1,12 +1,17 @@
 #include "app_state.h"
+#include "battery.h"
 #include "ble_core.h"
 #include "catch_engine.h"
+#include "display.h"
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "input.h"
 #include "keystore.h"
 #include "log_tags.h"
 #include "nvs_store.h"
+#include "ota.h"
+#include "power.h"
 #include "settings.h"
 #include "stats.h"
 
@@ -43,9 +48,14 @@ void app_main(void) {
     settings_load();
     stats_load();
     catch_engine_init();
+    ota_init();
+    battery_init();
+    display_init();
 
     g_mode = keystore_is_provisioned() ? APP_ADVERTISING : APP_UNPROVISIONED;
     ESP_LOGI(TAG_APP, "mode: %s", g_mode == APP_ADVERTISING ? "advertising (provisioned)" : "unprovisioned (setup)");
 
     ble_core_init();
+    input_init();
+    power_init();
 }

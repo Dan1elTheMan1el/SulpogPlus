@@ -12,6 +12,13 @@ idf_component_register(
         "catch_engine.c"
         "stats.c"
         "events.c"
+        "display_model.c"
+        "display.c"
+        "input.c"
+        "power.c"
+        "battery.c"
+        "battery_curve.c"
+        "ota.c"
     INCLUDE_DIRS "."
-    REQUIRES bt nvs_flash esp_timer mbedtls esp_hw_support
+    REQUIRES bt nvs_flash esp_timer mbedtls esp_hw_support esp_lcd esp_adc driver
 )
