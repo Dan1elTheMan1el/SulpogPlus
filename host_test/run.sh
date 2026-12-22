@@ -15,5 +15,6 @@ run() {
 
 # pgp_crypto.c compiles for the PC target (ESP_PLATFORM undefined) against pc/aes.c.
 run test_crypto test_crypto.c ../main/pgp_crypto.c pc/aes.c
+run test_led_decode test_led_decode.c ../main/led_decode.c
 
 echo "all host tests passed"

@@ -48,4 +48,8 @@ void gatt_goplus_set_mtu(uint16_t mtu);
 // True once the handshake has fully completed on the current link.
 bool gatt_goplus_is_linked(void);
 
+// Notify the game of a button press (2-byte little-endian sample bitmap). Called by the
+// catch engine from its press timer.
+void gatt_goplus_send_button(const uint8_t pattern[2]);
+
 #endif /* GATT_GOPLUS_H */

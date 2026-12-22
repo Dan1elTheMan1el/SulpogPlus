@@ -1,5 +1,6 @@
 #include "app_state.h"
 #include "ble_core.h"
+#include "catch_engine.h"
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_timer.h"
@@ -7,6 +8,7 @@
 #include "log_tags.h"
 #include "nvs_store.h"
 #include "settings.h"
+#include "stats.h"
 
 static app_mode_t g_mode;
 
@@ -39,6 +41,8 @@ void app_main(void) {
     kv_init();
     keystore_load();
     settings_load();
+    stats_load();
+    catch_engine_init();
 
     g_mode = keystore_is_provisioned() ? APP_ADVERTISING : APP_UNPROVISIONED;
     ESP_LOGI(TAG_APP, "mode: %s", g_mode == APP_ADVERTISING ? "advertising (provisioned)" : "unprovisioned (setup)");

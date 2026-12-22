@@ -2,9 +2,11 @@
 // single connection. UUIDs, attribute layout and handshake byte sequences match pgpemu exactly.
 #include "gatt_goplus.h"
 
+#include "catch_engine.h"
 #include "esp_gap_ble_api.h"
 #include "esp_gatt_common_api.h"
 #include "esp_log.h"
+#include "events.h"
 #include "keystore.h"
 #include "log_tags.h"
 #include "pgp_crypto.h"
@@ -232,6 +234,14 @@ static void send_sfida(const uint8_t notify_data[4]) {
         s.gatts_if, s.conn_id, cert_handles[IDX_CHAR_SFIDA_COMMANDS_VAL], 4, (uint8_t*)notify_data, false);
 }
 
+void gatt_goplus_send_button(const uint8_t pattern[2]) {
+    if (!s.linked) {
+        return;
+    }
+    esp_ble_gatts_send_indicate(
+        s.gatts_if, s.conn_id, led_handles[IDX_CHAR_BUTTON_VAL], 2, (uint8_t*)pattern, false);
+}
+
 static uint16_t cert_read_slice(uint16_t offset, uint8_t* out, uint16_t out_cap) {
     if (offset >= s.cert_len) {
         return 0;
@@ -341,6 +351,7 @@ static void handshake_second(const uint8_t* buf, int datalen) {
         send_sfida(notify_data);
         s.cert_state = PGP_CERT_DONE;
         s.linked = true;
+        events_emit(EV_GAME_LINKED, false);
         ESP_LOGI(TAG_HS, "handshake complete — game linked");
         break;
     }
@@ -367,6 +378,7 @@ static void handshake_second(const uint8_t* buf, int datalen) {
             send_sfida(notify_data);
             s.cert_state = PGP_CERT_DONE;
             s.linked = true;
+            events_emit(EV_GAME_LINKED, false);
             ESP_LOGI(TAG_HS, "reconnect complete — game linked");
         }
         break;
@@ -400,8 +412,9 @@ bool gatt_goplus_on_write(esp_ble_gatts_cb_param_t* param, bool* suppress_rsp) {
         return true;
     }
     if (h == led_handles[IDX_CHAR_LED_VAL]) {
-        // LED pattern from the game — drives catch/display in the next milestone. No response.
+        // LED pattern from the game — the catch engine classifies it and may press back. No response.
         *suppress_rsp = true;
+        catch_engine_on_led(param->write.value, param->write.len);
         return true;
     }
     if (h == led_handles[IDX_CHAR_BUTTON_CFG]) {
@@ -421,8 +434,13 @@ void gatt_goplus_on_connect(esp_gatt_if_t gatts_if, uint16_t conn_id) {
 }
 
 void gatt_goplus_on_disconnect(void) {
+    bool was_linked = s.linked;
     s.linked = false;
     s.cert_state = PGP_CERT_FRESH;
+    catch_engine_on_unlink();
+    if (was_linked) {
+        events_emit(EV_GAME_UNLINKED, false);
+    }
 }
 
 void gatt_goplus_set_mtu(uint16_t mtu) {
