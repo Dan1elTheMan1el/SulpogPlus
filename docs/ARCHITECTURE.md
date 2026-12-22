@@ -40,8 +40,8 @@ provisioning reboots.
 | `settings` | done | catch mode, screen/sleep timeouts, theme, new-alert; NVS-backed |
 | `ble_core` | done (adv + config) | controller/Bluedroid, GAP, single-link gate, security/bond |
 | `gatt_config` | done (provision+status) | private config service for the app |
-| `gatt_goplus` | **stub** | Go Plus services + handshake — ported from pgpemu next |
-| `handshake` | pending | AES challenge-response auth |
+| `gatt_goplus` | done (GATT + handshake) | Go Plus services + certificate handshake (single connection) |
+| `pgp_crypto` | done (host-tested) | AES-128 CTR/hash/challenge, ported from pgpemu; keys passed in |
 | `led_decode` | pending (pure) | app LED writes → events |
 | `catch_engine` | pending (pure) | event → button-press schedule; all-but-new |
 | `stats` | pending | session + cumulative counters |
@@ -72,7 +72,10 @@ produces this from the keys dumped off your own Plus (`read_flash_data.py` forma
 ## Milestones
 
 1. **done** — scaffold, build, advertise, provisioning over BLE.
-2. Go Plus GATT + handshake → pairs with the game (needs real keys + hardware to verify).
+2. **done (needs real keys + hardware to verify pairing)** — Go Plus GATT services, raw
+   advertising, and the full + reconnect certificate handshake. Reconnect is in-memory
+   (same-boot); a cross-boot NVS session cache can come later. LED writes are accepted and
+   stashed for milestone 3.
 3. LED decode + catch engine (all-but-new).
 4. Display (button-only wake, pages, skipped-new flash) + input + power/sleep + battery.
 5. OTA (button-armed) + settings/stats characteristics.

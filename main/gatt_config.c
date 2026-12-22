@@ -8,8 +8,8 @@
 
 #include <string.h>
 
-// 128-bit UUID base for this service; the low id byte distinguishes service/characteristics.
-// Stored little-endian (the order Bluedroid wants), so the id byte sits at index 12.
+// 128-bit UUID base; the low id byte distinguishes service/characteristics. Stored
+// little-endian (the order Bluedroid wants), so the id byte is at index 12.
 #define CFG_UUID128(id)                                                                                        \
     {                                                                                                          \
         0xf6, 0xe5, 0xd4, 0xc3, 0xb2, 0xa1, 0x10, 0x8f, 0x1d, 0x4b, 0x2a, 0x9e, (id), 0x00, 0x09, 0x5b         \
@@ -31,14 +31,13 @@ enum {
 
 static uint16_t handles[IDX_NB];
 static esp_gatt_if_t cfg_if = ESP_GATT_IF_NONE;
-static uint16_t conn_id;
+static uint16_t cfg_conn_id;
 static bool status_subscribed;
 
 static uint8_t provision_buf[KEY_PROVISION_LEN];
 static uint8_t status_buf[4] = { 0 };
 static uint8_t status_cccd[2] = { 0, 0 };
 
-// 16-bit UUIDs for the standard declaration attributes.
 static const uint16_t UUID_PRIMARY = ESP_GATT_UUID_PRI_SERVICE;
 static const uint16_t UUID_CHAR_DECL = ESP_GATT_UUID_CHAR_DECLARE;
 static const uint16_t UUID_CCCD = ESP_GATT_UUID_CHAR_CLIENT_CONFIG;
@@ -72,14 +71,29 @@ static void refresh_status(void) {
     status_buf[3] = 0;  // minor
 }
 
-void gatt_config_notify_status(void) {
+void gatt_config_create_table(esp_gatt_if_t gatts_if) {
+    cfg_if = gatts_if;
     refresh_status();
-    if (cfg_if != ESP_GATT_IF_NONE && status_subscribed) {
-        esp_ble_gatts_send_indicate(cfg_if, conn_id, handles[IDX_STATUS_VAL], sizeof(status_buf), status_buf, false);
-    }
+    esp_ble_gatts_create_attr_tab(CONFIG_DB, gatts_if, IDX_NB, 0);
 }
 
-static void on_write(esp_ble_gatts_cb_param_t* param) {
+bool gatt_config_on_attr_tab(esp_ble_gatts_cb_param_t* param) {
+    if (param->add_attr_tab.svc_uuid.len != ESP_UUID_LEN_128
+        || memcmp(param->add_attr_tab.svc_uuid.uuid.uuid128, UUID_SVC, 16) != 0) {
+        return false;
+    }
+    if (param->add_attr_tab.status != ESP_GATT_OK || param->add_attr_tab.num_handle != IDX_NB) {
+        ESP_LOGE(TAG_CFG, "config attr tab failed: status 0x%x n=%d", param->add_attr_tab.status,
+            param->add_attr_tab.num_handle);
+        return true;
+    }
+    memcpy(handles, param->add_attr_tab.handles, sizeof(handles));
+    esp_ble_gatts_start_service(handles[IDX_SVC]);
+    ESP_LOGI(TAG_CFG, "config service started");
+    return true;
+}
+
+bool gatt_config_on_write(esp_ble_gatts_cb_param_t* param) {
     uint16_t h = param->write.handle;
     if (h == handles[IDX_PROVISION_VAL]) {
         key_prov_result_t r = keystore_provision(param->write.value, param->write.len);
@@ -89,41 +103,26 @@ static void on_write(esp_ble_gatts_cb_param_t* param) {
         } else {
             ESP_LOGW(TAG_CFG, "provision rejected: %d", r);
         }
-    } else if (h == handles[IDX_STATUS_CCCD]) {
-        status_subscribed = (param->write.len >= 1 && (param->write.value[0] & 0x01));
+        return true;
     }
+    if (h == handles[IDX_STATUS_CCCD]) {
+        status_subscribed = (param->write.len >= 1 && (param->write.value[0] & 0x01));
+        return true;
+    }
+    return false;
 }
 
-void gatt_config_handle_event(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, esp_ble_gatts_cb_param_t* param) {
-    switch (event) {
-    case ESP_GATTS_REG_EVT:
-        cfg_if = gatts_if;
-        refresh_status();
-        esp_ble_gatts_create_attr_tab(CONFIG_DB, gatts_if, IDX_NB, 0);
-        break;
-    case ESP_GATTS_CREAT_ATTR_TAB_EVT:
-        if (param->add_attr_tab.status != ESP_GATT_OK) {
-            ESP_LOGE(TAG_CFG, "attr tab failed: 0x%x", param->add_attr_tab.status);
-        } else if (param->add_attr_tab.num_handle != IDX_NB) {
-            ESP_LOGE(TAG_CFG, "attr tab handle count %d != %d", param->add_attr_tab.num_handle, IDX_NB);
-        } else {
-            memcpy(handles, param->add_attr_tab.handles, sizeof(handles));
-            esp_ble_gatts_start_service(handles[IDX_SVC]);
-            ESP_LOGI(TAG_CFG, "config service started");
-        }
-        break;
-    case ESP_GATTS_CONNECT_EVT:
-        conn_id = param->connect.conn_id;
-        break;
-    case ESP_GATTS_DISCONNECT_EVT:
-        status_subscribed = false;
-        break;
-    case ESP_GATTS_WRITE_EVT:
-        if (!param->write.is_prep) {
-            on_write(param);
-        }
-        break;
-    default:
-        break;
+void gatt_config_on_connect(uint16_t conn_id) {
+    cfg_conn_id = conn_id;
+}
+
+void gatt_config_on_disconnect(void) {
+    status_subscribed = false;
+}
+
+void gatt_config_notify_status(void) {
+    refresh_status();
+    if (cfg_if != ESP_GATT_IF_NONE && status_subscribed) {
+        esp_ble_gatts_send_indicate(cfg_if, cfg_conn_id, handles[IDX_STATUS_VAL], sizeof(status_buf), status_buf, false);
     }
 }

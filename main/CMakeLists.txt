@@ -7,6 +7,7 @@ idf_component_register(
         "ble_core.c"
         "gatt_config.c"
         "gatt_goplus.c"
+        "pgp_crypto.c"
     INCLUDE_DIRS "."
-    REQUIRES bt nvs_flash esp_timer
+    REQUIRES bt nvs_flash esp_timer mbedtls esp_hw_support
 )
