@@ -18,9 +18,7 @@ static const settings_t DEFAULTS = {
 
 static settings_t g;
 
-// On-flash layout, fixed so the app and firmware agree: 6 bytes.
-#define SETTINGS_BLOB_LEN 6
-
+// On-flash layout, fixed so the app and firmware agree (SETTINGS_BLOB_LEN, in the header).
 static void encode(const settings_t* s, uint8_t out[SETTINGS_BLOB_LEN]) {
     out[0] = s->catch_mode;
     out[1] = s->screen_timeout_s;
@@ -69,4 +67,14 @@ bool settings_set(const settings_t* s) {
     }
     g = *s;
     return true;
+}
+
+void settings_encode(uint8_t out[SETTINGS_BLOB_LEN]) {
+    encode(&g, out);
+}
+
+bool settings_set_from_blob(const uint8_t in[SETTINGS_BLOB_LEN]) {
+    settings_t s;
+    decode(in, &s);
+    return settings_set(&s);
 }

@@ -20,5 +20,5 @@ idf_component_register(
         "battery_curve.c"
         "ota.c"
     INCLUDE_DIRS "."
-    REQUIRES bt nvs_flash esp_timer mbedtls esp_hw_support esp_lcd esp_adc driver
+    REQUIRES bt nvs_flash esp_timer mbedtls esp_hw_support esp_lcd esp_adc driver app_update esp_app_format
 )

@@ -23,9 +23,17 @@ typedef struct {
     bool new_alert;        // flash the screen for a skipped-new Pokémon (the one unsolicited wake)
 } settings_t;
 
+// Fixed 6-byte wire form shared by NVS and the BLE settings characteristic.
+#define SETTINGS_BLOB_LEN 6
+
 void settings_load(void);
 settings_t settings_get(void);
 // Validates and stores; returns false (and changes nothing) on an out-of-range field.
 bool settings_set(const settings_t* s);
+
+// Serialize current settings into the 6-byte wire form (for the BLE read).
+void settings_encode(uint8_t out[SETTINGS_BLOB_LEN]);
+// Decode, validate and store a 6-byte wire form (from the BLE write). False if invalid.
+bool settings_set_from_blob(const uint8_t in[SETTINGS_BLOB_LEN]);
 
 #endif /* SETTINGS_H */

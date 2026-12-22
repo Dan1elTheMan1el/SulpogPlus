@@ -51,15 +51,17 @@ provisioning reboots.
 | `input` | done | two buttons, short/hold → UI actions |
 | `power` | done | deep-sleep policy (battery + idle), ext0 wake on right button |
 | `battery` / `battery_curve` | done (curve host-tested) | ADC read + USB heuristic; pure LiPo curve |
-| `ota` | stub (M5) | button-armed latch now; esp_ota flow in milestone 5 |
+| `ota` | done | button-armed esp_ota over BLE (begin/data/commit), rollback-confirmed on boot |
 
 Pure modules (`led_decode`, `catch_engine`, `display_model`, `stats`, OTA framing) are written
 to compile and unit-test on a host PC, with hardware glue kept thin.
 
 ## BLE services
 
-- **Config service** (private 128-bit UUIDs, base `5b09xxxx-…`): provision (write), status
-  (read/notify). Settings, stats and OTA characteristics added later.
+- **Config service** (private 128-bit UUIDs, base `5b09xxxx-…`): provision (write, id `02`),
+  status (read/notify, `03`), settings (read/write 6-byte wire form, `04`), stats (read/notify
+  6x u32, `05`), OTA control (write 1-byte command, `06`), OTA data (write-no-response chunk,
+  `07`). OTA begin is refused unless the device was armed by the left-button hold.
 - **Go Plus services** (next milestone): battery, LED/button, certificate/auth. Exact UUIDs,
   blob handling and the AES handshake are ported byte-for-byte from `shortcuts/pgpemu`.
 
@@ -85,5 +87,6 @@ produces this from the keys dumped off your own Plus (`read_flash_data.py` forma
    on battery after idle, ext0 wake on the right button), battery (ADC + curve). ST7789
    offsets/mirror and the USB-detect threshold in `board_pins.h`/`battery.c` may need a tweak
    on hardware.
-5. OTA (button-armed) + settings/stats characteristics.
+5. **done** — OTA (button-armed, esp_ota over BLE, rollback-confirmed) + settings and stats
+   characteristics on the config service.
 6. Companion app (provisioning, settings, stats, OTA).
