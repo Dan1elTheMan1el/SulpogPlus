@@ -1,5 +1,12 @@
-set(COMPONENT_SRCS "pgpemu.c aes.c cert-test.c pgp-cert.c secrets.c")
-set(COMPONENT_ADD_INCLUDEDIRS ".")
-set(REQUIRES tft spiffs)
-
-register_component()
+idf_component_register(
+    SRCS
+        "app_main.c"
+        "nvs_store.c"
+        "keystore.c"
+        "settings.c"
+        "ble_core.c"
+        "gatt_config.c"
+        "gatt_goplus.c"
+    INCLUDE_DIRS "."
+    REQUIRES bt nvs_flash esp_timer
+)

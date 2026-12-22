@@ -1,11 +1,4 @@
+build/
 sdkconfig
 sdkconfig.old
-build
-nbproject
-
-*.bat
-
-led.txt
-log.txt
-error.txt
-sdkconfig_backup
+*.bin

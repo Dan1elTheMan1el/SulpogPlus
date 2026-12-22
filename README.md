@@ -1,66 +1,37 @@
-# Sulpog+
-Pokemon GO Plus emulator using ESP32 with display (fork).
+# SulpogPlus v2
 
-This is a fork of Sulpog, made for the purpose of bringing the awesome project up to speed with modern auto catchers.
+A Pokémon GO Plus emulator for the **TTGO T-Display** (ESP32), rewritten from the ground up:
+single-phone, rock-solid pairing, a screen that stays dark until you want it, and a companion
+app for setup, settings and over-the-air updates.
 
-![Alt text](Sulpogs2.jpg?raw=true "Sulpogs (alt case)")
+> This is the `rewrite-tdisplay` branch — a clean rebuild. The original Sulpog+ lives on
+> `master`.
 
-![Alt text](Diagram.png?raw=true "Diagram")
+## Status
 
-## Features
-New features in this fork:
+Early. Milestone 1 (project scaffold, BLE bring-up, advertising, and key provisioning over
+BLE) builds and runs. The Go Plus handshake that actually pairs with the game, the display,
+catch logic, deep sleep and OTA are in progress. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-* Revamped GUI - added more color, bigger focus on important stats
-* Brightness control
-* Toggle whether to auto catch new pokemon or not
-* Added indicators when bag is full, box is full, or no pokeballs in bag
-* Optional alert when new pokemon is detected
-* All settings configurable from webapp on device, without reconfiguring build
+## Design in one line
 
-Features from original Sulpog:
+One phone, one BLE link at a time, dark screen by default, "catch all but new", keys loaded
+from the app, OTA kept but armed by a physical button.
 
-* Fully working GUI
-* Statistics on screen: caught, spins and flees
-* Displays timer
-* Displays battery capacity
-* 60 seconds to connect
-* Stays on while charging
-* Setting: turn on/off display
-* Setting: change GUI color
-* Setting: toggle between multiple PGP secrets (hold 'display on/off' and press power button)
+## Build
 
-## Setup
-1. Follow the guide as detailed on [Sulpog](https://github.com/tristannottelman/Sulpog)'s README
-2. Add the Github pages site on this repo to your homescreen to configure settings
+ESP-IDF 5.4.1, target `esp32`:
 
-## Links
-Go Plus emulator\
-https://github.com/yohanes/pgpemu
+```bash
+idf.py set-target esp32
+idf.py build
+idf.py -p <PORT> flash monitor     # e.g. /dev/cu.usbserial-XXXX on macOS
+```
 
-ESP32 TFT Display library\
-https://github.com/loboris/ESP32_TFT_library
+On first boot with no keys it advertises as **SulpogPlus-Setup**; the companion app sends your
+device material and it reboots as your Go Plus.
 
-Sulpog\
-https://github.com/tristannottelman/Sulpog
+## Getting your device keys
 
-## License
-
-MIT License
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+You supply the keys from a Plus you own (they are not included). The companion app accepts the
+same values the flash-dump tooling produces (MAC, 16-byte device key, 256-byte blob).
