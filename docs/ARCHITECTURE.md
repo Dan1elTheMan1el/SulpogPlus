@@ -89,4 +89,6 @@ produces this from the keys dumped off your own Plus (`read_flash_data.py` forma
    on hardware.
 5. **done** — OTA (button-armed, esp_ota over BLE, rollback-confirmed) + settings and stats
    characteristics on the config service.
-6. Companion app (provisioning, settings, stats, OTA).
+6. **done (source + CI; builds in GitHub Actions, untested on a phone)** — companion Android
+   app (Kotlin/Compose) under `companion/`: scan/connect, key provisioning, settings, live
+   stats, and OTA upload over the config service. APK is built by the `Companion APK` workflow.

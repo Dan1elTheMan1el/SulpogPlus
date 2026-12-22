@@ -2,3 +2,10 @@ build/
 sdkconfig
 sdkconfig.old
 *.bin
+
+# Android companion
+companion/.gradle/
+companion/local.properties
+companion/**/build/
+.idea/
+*.iml
